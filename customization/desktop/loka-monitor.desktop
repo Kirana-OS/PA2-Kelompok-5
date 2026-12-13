@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Loka OS Monitor
+Comment=Desktop System Monitoring Widget for Loka OS
+Exec=sh -c "sleep 2 && loka-monitor"
+Icon=/home/tim5/.local/share/loka-os/loka-logo-128.png
+Terminal=false
+Hidden=false
+X-GNOME-Autostart-enabled=true

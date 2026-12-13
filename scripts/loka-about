@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+import os, platform, shutil, gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GdkPixbuf
+
+class AboutLokaWindow(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Tentang Loka OS")
+        self.set_default_size(430, 390)
+        self.set_resizable(False)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_border_width(22)
+
+        logo_path = os.path.expanduser("~/.local/share/loka-os/loka-logo-128.png")
+        if os.path.exists(logo_path):
+            self.set_icon_from_file(logo_path)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.add(vbox)
+
+        if os.path.exists(logo_path):
+            pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(logo_path, 108, 108, True)
+            img = Gtk.Image.new_from_pixbuf(pix)
+            vbox.pack_start(img, False, False, 4)
+
+        lbl_title = Gtk.Label()
+        lbl_title.set_markup("<span size='xx-large' weight='bold' foreground='#1E3040'>Loka OS 1.0</span>")
+        vbox.pack_start(lbl_title, False, False, 0)
+
+        lbl_sub = Gtk.Label()
+        lbl_sub.set_markup("<span size='medium' foreground='#4A84A8'>Noble Edition • Liquid Glass UI</span>")
+        vbox.pack_start(lbl_sub, False, False, 0)
+
+        vbox.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 6)
+
+        mem_kb = 0
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemTotal:"):
+                    mem_kb = int(line.split()[1])
+                    break
+        ram_gib = f"{mem_kb / (1024 * 1024):.1f} GiB"
+        disk_gb = f"{shutil.disk_usage('/')[0] / (1024**3):.0f} GB"
+
+        specs = [
+            ("Basis Sistem", "Ubuntu 24.04.1 LTS (Noble)"),
+            ("Desktop", "XFCE 4.18 (Liquid Glass Theme)"),
+            ("Kernel Linux", platform.release()),
+            ("Memori (RAM)", ram_gib),
+            ("Penyimpanan", disk_gb),
+            ("Pengembang", "Kelompok 5 — Project PA2"),
+        ]
+
+        grid = Gtk.Grid(column_spacing=18, row_spacing=7)
+        grid.set_halign(Gtk.Align.CENTER)
+        for i, (k, v) in enumerate(specs):
+            lk = Gtk.Label(xalign=1)
+            lk.set_markup(f"<b>{k}:</b>")
+            lv = Gtk.Label(label=v, xalign=0)
+            grid.attach(lk, 0, i, 1, 1)
+            grid.attach(lv, 1, i, 1, 1)
+        vbox.pack_start(grid, False, False, 4)
+
+        btn_close = Gtk.Button(label="Tutup")
+        btn_close.set_size_request(110, 34)
+        btn_close.set_halign(Gtk.Align.CENTER)
+        btn_close.connect("clicked", Gtk.main_quit)
+        vbox.pack_end(btn_close, False, False, 4)
+
+win = AboutLokaWindow()
+win.connect("destroy", Gtk.main_quit)
+win.show_all()
+Gtk.main()

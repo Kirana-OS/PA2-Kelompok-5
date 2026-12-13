@@ -1,0 +1,16 @@
+Window.SetBackgroundTopColor(0.92, 0.96, 0.99);
+Window.SetBackgroundBottomColor(0.82, 0.91, 0.97);
+lg = Image("logo.png"); ls = Sprite(lg);
+ls.SetX(Window.GetWidth()/2 - lg.GetWidth()/2);
+ls.SetY(Window.GetHeight()/2 - lg.GetHeight()/2 - 20);
+bg = Image("bar-bg.png"); bs = Sprite(bg);
+bs.SetX(Window.GetWidth()/2 - bg.GetWidth()/2);
+bs.SetY(Window.GetHeight()/2 + lg.GetHeight()/2 + 18);
+fg = Image("bar-fg.png"); fs = Sprite(fg); fs.SetY(bs.GetY());
+t = 0;
+fun tick() {
+  t++; sp = bg.GetWidth() - fg.GetWidth(); p = (t*3) % (sp*2);
+  if (p > sp) p = sp*2 - p;
+  fs.SetX(bs.GetX() + p);
+}
+Plymouth.SetRefreshFunction(tick);

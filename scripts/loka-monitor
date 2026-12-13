@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+import shutil, time, cairo, gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib
+
+CSS = b"""
+window { background-color: transparent; }
+.card {
+    background-color: rgba(245, 250, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 14px;
+    padding: 14px 16px;
+}
+.hdr { color: #1E3040; font-weight: bold; font-size: 11px; letter-spacing: 1px; }
+.k { color: #365066; font-weight: bold; font-size: 11px; }
+.v { color: #24384A; font-size: 11px; }
+progressbar trough { background-color: rgba(180, 206, 228, 0.45); border-radius: 4px; min-height: 6px; }
+progressbar progress { background-image: linear-gradient(to right, #5B94B8, #3D769B); border-radius: 4px; min-height: 6px; }
+"""
+
+class LokaMonitor(Gtk.Window):
+    def __init__(self):
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.set_decorated(False)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.set_keep_below(True)
+        self.set_resizable(False)
+        self.stick()
+        scr = self.get_screen()
+        vis = scr.get_rgba_visual()
+        if vis and scr.is_composited():
+            self.set_visual(vis)
+        self.set_app_paintable(True)
+        self.connect("draw", self.on_draw)
+        prov = Gtk.CssProvider()
+        prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(scr, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        card.get_style_context().add_class("card")
+        card.set_size_request(245, -1)
+        self.add(card)
+        hdr = Gtk.Label(label="LOKA OS MONITOR", xalign=0)
+        hdr.get_style_context().add_class("hdr")
+        card.pack_start(hdr, False, False, 2)
+        self.cpu_v, self.cpu_b = self.row(card, "CPU")
+        self.ram_v, self.ram_b = self.row(card, "RAM")
+        self.swp_v, self.swp_b = self.row(card, "Swap")
+        self.dsk_v, self.dsk_b = self.row(card, "Storage")
+        nb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        nl = Gtk.Label(label="Network", xalign=0); nl.get_style_context().add_class("k")
+        self.net_v = Gtk.Label(label="↓ 0 KB/s ↑ 0 KB/s", xalign=1); self.net_v.get_style_context().add_class("v")
+        nb.pack_start(nl, True, True, 0); nb.pack_end(self.net_v, False, False, 0)
+        card.pack_start(nb, False, False, 2)
+        self.p_cpu, self.p_net, self.p_t = self.r_cpu(), self.r_net(), time.time()
+        self.tick()
+        GLib.timeout_add_seconds(2, self.tick)
+        disp = Gdk.Display.get_default()
+        mon = disp.get_primary_monitor() or disp.get_monitor(0)
+        g = mon.get_geometry()
+        self.move(g.x + g.width - 265, g.y + 44)
+
+    def on_draw(self, w, cr):
+        cr.set_source_rgba(0, 0, 0, 0)
+        cr.set_operator(cairo.OPERATOR_SOURCE)
+        cr.paint()
+        return False
+
+    def row(self, parent, name):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        lk = Gtk.Label(label=name, xalign=0); lk.get_style_context().add_class("k")
+        lv = Gtk.Label(label="...", xalign=1); lv.get_style_context().add_class("v")
+        top.pack_start(lk, True, True, 0); top.pack_end(lv, False, False, 0)
+        bar = Gtk.ProgressBar()
+        box.pack_start(top, False, False, 0); box.pack_start(bar, False, False, 0)
+        parent.pack_start(box, False, False, 0)
+        return lv, bar
+
+    def r_cpu(self):
+        p = [int(x) for x in open("/proc/stat").readline().split()[1:8]]
+        return sum(p), p[3] + p[4]
+
+    def r_net(self):
+        rx = tx = 0
+        for ln in open("/proc/net/dev").readlines()[2:]:
+            iface, data = ln.split(":", 1)
+            if iface.strip() != "lo":
+                c = data.split()
+                rx += int(c[0]); tx += int(c[8])
+        return rx, tx
+
+    def tick(self):
+        tot, idle = self.r_cpu()
+        dt, di = tot - self.p_cpu[0], idle - self.p_cpu[1]
+        cp = (1.0 - di / dt) if dt > 0 else 0.0
+        self.p_cpu = (tot, idle)
+        self.cpu_v.set_text(f"{cp*100:.0f}%"); self.cpu_b.set_fraction(max(0.0, min(1.0, cp)))
+        m = dict((l.split(":", 1)[0].strip(), int(l.split(":", 1)[1].split()[0])) for l in open("/proc/meminfo") if ":" in l)
+        rt, ra = m["MemTotal"] / 1048576, m["MemAvailable"] / 1048576
+        ru = rt - ra
+        self.ram_v.set_text(f"{ru:.1f} / {rt:.1f} GiB"); self.ram_b.set_fraction(ru / rt if rt else 0)
+        st, sf = m["SwapTotal"] / 1048576, m["SwapFree"] / 1048576
+        su = st - sf
+        self.swp_v.set_text(f"{su:.1f} / {st:.1f} GiB"); self.swp_b.set_fraction(su / st if st else 0)
+        dtot, dused, _ = shutil.disk_usage("/")
+        gb = 1024 ** 3
+        self.dsk_v.set_text(f"{dused/gb:.0f} / {dtot/gb:.0f} GB"); self.dsk_b.set_fraction(dused / dtot if dtot else 0)
+        now = time.time(); rx, tx = self.r_net(); sec = max(0.5, now - self.p_t)
+        self.net_v.set_text(f"↓ {(rx-self.p_net[0])/1024/sec:.0f} KB/s ↑ {(tx-self.p_net[1])/1024/sec:.0f} KB/s")
+        self.p_net, self.p_t = (rx, tx), now
+        return True
+
+win = LokaMonitor()
+win.show_all()
+Gtk.main()

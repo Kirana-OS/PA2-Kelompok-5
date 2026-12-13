@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Tentang Loka OS
+Comment=Informasi Sistem Operasi Loka OS (PA2 Kelompok 5)
+Exec=loka-about
+Icon=/home/tim5/.local/share/loka-os/loka-logo-128.png
+Terminal=false
+Categories=System;Settings;

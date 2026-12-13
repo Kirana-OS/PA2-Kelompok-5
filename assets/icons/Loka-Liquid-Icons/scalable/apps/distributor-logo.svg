@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="glassOuter" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#DCE9F5" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#A9C6DE" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="glassCore" x1="20%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#6EA4C8" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#437A9E" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#285270" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="glassRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#B8D4EA" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="specular" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Liquid Glass Sphere -->
+  <circle cx="256" cy="256" r="224" fill="url(#glassOuter)" stroke="url(#glassRing)" stroke-width="8"/>
+
+  <!-- Inner Frosted Halo -->
+  <circle cx="256" cy="256" r="168" fill="#FFFFFF" fill-opacity="0.35" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="3"/>
+
+  <!-- Fluid Orbit / Loka Sphere Emblem -->
+  <path d="M 256 112 C 335.5 112 400 176.5 400 256 C 400 335.5 335.5 400 256 400 C 176.5 400 112 335.5 112 256 C 112 214 130 176.2 158.8 149.8 C 149 171 144 194.8 144 220 C 144 295.1 204.9 356 280 356 C 318.5 356 353.2 340 377.9 314.3 C 355.8 364.8 309.5 400 256 400 Z" fill="url(#glassCore)"/>
+  <circle cx="272" cy="240" r="86" fill="url(#glassCore)"/>
+  <circle cx="272" cy="240" r="52" fill="url(#glassOuter)" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="3"/>
+
+  <!-- Top Liquid Specular Highlight -->
+  <ellipse cx="215" cy="132" rx="115" ry="54" transform="rotate(-24 215 132)" fill="url(#specular)"/>
+</svg>

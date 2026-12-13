@@ -1,0 +1,8 @@
+[Configuration]
+ColorForeground=#1E3040
+ColorBackground=#F4F8FC
+ColorCursor=#4A84A8
+BackgroundMode=TERMINAL_BACKGROUND_TRANSPARENT
+BackgroundDarkness=0.92
+FontName=DejaVu Sans Mono 10
+MiscCursorShape=TERMINAL_CURSOR_SHAPE_BLOCK

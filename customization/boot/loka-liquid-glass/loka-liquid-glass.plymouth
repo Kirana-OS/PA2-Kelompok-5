@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Loka Liquid Glass
+Description=Loka OS 1.0 Boot Splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/loka-liquid-glass
+ScriptFile=/usr/share/plymouth/themes/loka-liquid-glass/loka-liquid-glass.script

@@ -1,0 +1,12 @@
+PRETTY_NAME="Loka OS 1.0 (Noble Edition)"
+NAME="Loka OS"
+VERSION_ID="1.0"
+VERSION="1.0 (Noble Edition)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://github.com/Kirana-OS/PA2-Kelompok-5"
+SUPPORT_URL="https://github.com/Kirana-OS/PA2-Kelompok-5"
+BUG_REPORT_URL="https://github.com/Kirana-OS/PA2-Kelompok-5/issues"
+UBUNTU_CODENAME=noble
+LOGO=loka-logo

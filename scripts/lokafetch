@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+import os, platform, shutil, subprocess
+
+B, C, L, T, R = "\033[1;38;5;24m", "\033[38;5;31m", "\033[38;5;110m", "\033[38;5;238m", "\033[0m"
+
+mem_info = dict(line.split(":", 1) for line in open("/proc/meminfo") if ":" in line)
+tot_m = int(mem_info["MemTotal"].split()[0]) / 1024
+used_m = tot_m - int(mem_info["MemAvailable"].split()[0]) / 1024
+tot_d, used_d, _ = shutil.disk_usage("/")
+
+res = "1280x800"
+try:
+    for ln in subprocess.check_output(["xrandr"], stderr=subprocess.DEVNULL, text=True).splitlines():
+        if "*" in ln:
+            res = ln.split()[0]; break
+except Exception:
+    pass
+
+logo = [
+    f"{L}      .::--------::.      {R}",
+    f"{L}   .-=+************+=-.   {R}",
+    f"{C}  :**+.    .::--::.  .+**:{R}",
+    f"{C} .**+    :+********+:  +**.{R}",
+    f"{B} =**    :**+  LO  +**:  **={R}",
+    f"{C} .**+    :+********+:  +**.{R}",
+    f"{C}  :**+.    .::--::.  .+**:{R}",
+    f"{L}   .-=+************+=-.   {R}",
+    f"{L}      .::--------::.      {R}",
+]
+
+info = [
+    f"{B}{os.environ.get('USER', 'tim5')}@{platform.node()}{R}",
+    f"{C}--------------------------{R}",
+    f"{B}OS      :{R} {T}Loka OS 1.0 (Noble Edition){R}",
+    f"{B}Base    :{R} {T}Ubuntu 24.04.1 LTS{R}",
+    f"{B}Kernel  :{R} {T}{platform.release()}{R}",
+    f"{B}DE      :{R} {T}XFCE 4.18 (Liquid Glass){R}",
+    f"{B}Display :{R} {T}{res}{R}",
+    f"{B}Memory  :{R} {T}{used_m:.0f} MiB / {tot_m:.0f} MiB{R}",
+    f"{B}Disk    :{R} {T}{used_d/(1024**3):.1f} GB / {tot_d/(1024**3):.1f} GB{R}",
+]
+
+print()
+for l, r in zip(logo, info):
+    print(f" {l}   {r}")
+print()

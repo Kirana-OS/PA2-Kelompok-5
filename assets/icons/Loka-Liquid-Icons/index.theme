@@ -1,0 +1,24 @@
+[Icon Theme]
+Name=Loka-Liquid-Icons
+Comment=Liquid Glass Icon Theme for Loka OS (PA2 Kelompok 5)
+Inherits=Papirus,elementary-xfce,Adwaita,hicolor
+Directories=scalable/apps,scalable/places,48x48/apps
+
+[scalable/apps]
+Size=48
+Context=Applications
+Type=Scalable
+MinSize=16
+MaxSize=512
+
+[scalable/places]
+Size=48
+Context=Places
+Type=Scalable
+MinSize=16
+MaxSize=512
+
+[48x48/apps]
+Size=48
+Context=Applications
+Type=Fixed
