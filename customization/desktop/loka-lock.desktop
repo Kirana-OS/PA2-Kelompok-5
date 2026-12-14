@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Loka Lockscreen
+Exec=/home/tim5/.local/bin/loka-lock
+Icon=system-lock-screen
+Categories=System;

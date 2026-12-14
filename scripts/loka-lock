@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+import os, pty, time, shutil, subprocess, gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
+
+USER = os.environ.get("USER", "tim5")
+FACE = os.path.expanduser("~/.face")
+STATE = os.path.expanduser("~/.local/share/loka-os/current_wallpaper")
+DEF_WP = os.path.expanduser("~/PA2-Kelompok-5/assets/wallpapers/loka-liquid-glass.png")
+
+def check_pw(pw):
+    if not pw: return False
+    m, s = pty.openpty()
+    p = subprocess.Popen(["su", "-c", "true", USER], stdin=s, stdout=s, stderr=s, close_fds=True)
+    os.close(s); time.sleep(0.2)
+    try: os.write(m, (pw + "\n").encode())
+    except OSError: pass
+    try:
+        while os.read(m, 256): pass
+    except OSError: pass
+    os.close(m)
+    return p.wait(timeout=3) == 0
+
+CSS = b"""
+.dim { background-color: rgba(16, 26, 38, 0.50); }
+.clk { color: #FFFFFF; font-size: 64px; font-weight: bold; }
+.dt { color: rgba(255, 255, 255, 0.90); font-size: 13px; letter-spacing: 3px; }
+.hint { color: rgba(255, 255, 255, 0.72); font-size: 11px; }
+.dash { background-color: rgba(245, 250, 255, 0.88); border: 1.5px solid #FFFFFF; border-radius: 22px; padding: 22px; }
+.tile { background-color: rgba(224, 238, 249, 0.68); border: 1px solid rgba(255,255,255,0.9); border-radius: 14px; padding: 10px 12px; }
+.h1 { color: #1E3040; font-weight: bold; font-size: 13px; }
+.mut { color: #4A657A; font-size: 11px; }
+.err { color: #C0392B; font-weight: bold; font-size: 11px; }
+entry.pw { background: rgba(255,255,255,0.92); color: #1E3040; border: 1px solid #9CC2DC; border-radius: 999px; padding: 6px 14px; }
+button.go { background-image: linear-gradient(to right, #5B94B8, #3D769B); color: #FFFFFF; border-radius: 999px; padding: 6px 14px; font-weight: bold; }
+progressbar.vbar trough { background: rgba(180, 206, 228, 0.45); border-radius: 8px; min-width: 34px; min-height: 76px; }
+progressbar.vbar progress { background-image: linear-gradient(to top, #3D769B, #6BA4C8); border-radius: 8px; min-width: 34px; }
+"""
+
+class LokaLock(Gtk.Window):
+    def __init__(self):
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.set_decorated(False); self.fullscreen(); self.set_keep_above(True)
+        prov = Gtk.CssProvider(); prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(self.get_screen(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        ov = Gtk.Overlay(); self.add(ov)
+        wp = open(STATE).read().strip() if os.path.exists(STATE) else DEF_WP
+        if not os.path.exists(wp): wp = DEF_WP
+        g = (Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)).get_geometry()
+        ov.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(wp, g.width, g.height, False)))
+        dim = Gtk.EventBox(); dim.get_style_context().add_class("dim"); ov.add_overlay(dim)
+        dim.connect("button-press-event", lambda w, e: self.to_dash())
+        self.stk = Gtk.Stack(); self.stk.set_transition_type(Gtk.StackTransitionType.CROSSFADE); dim.add(self.stk)
+        ib = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        ib.set_valign(Gtk.Align.CENTER); ib.set_halign(Gtk.Align.CENTER)
+        self.lbl_c = Gtk.Label(); self.lbl_c.get_style_context().add_class("clk")
+        self.lbl_d = Gtk.Label(); self.lbl_d.get_style_context().add_class("dt")
+        ht = Gtk.Label(label="KLIK LAYAR ATAU TEKAN TOMBOL"); ht.get_style_context().add_class("hint")
+        ib.pack_start(self.lbl_c, False, False, 0); ib.pack_start(self.lbl_d, False, False, 0)
+        ib.pack_start(ht, False, False, 14); self.stk.add_named(ib, "idle")
+        db = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
+        db.get_style_context().add_class("dash"); db.set_valign(Gtk.Align.CENTER); db.set_halign(Gtk.Align.CENTER)
+        lc = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); lc.set_size_request(210, -1)
+        wt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); wt.get_style_context().add_class("tile")
+        w1 = Gtk.Label(label="Loka OS 1.0 • Noble", xalign=0); w1.get_style_context().add_class("h1")
+        w2 = Gtk.Label(label="Liquid Glass Session", xalign=0); w2.get_style_context().add_class("mut")
+        wt.pack_start(w1, False, False, 0); wt.pack_start(w2, False, False, 0); lc.pack_start(wt, False, False, 0)
+        br = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.cpu_b, self.cpu_l = self.vbar(br, "CPU")
+        self.ram_b, self.ram_l = self.vbar(br, "RAM")
+        self.dsk_b, self.dsk_l = self.vbar(br, "Disk")
+        lc.pack_start(br, False, False, 0); db.pack_start(lc, False, False, 0)
+        cc = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); cc.set_valign(Gtk.Align.CENTER)
+        if os.path.exists(FACE):
+            cc.pack_start(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(FACE, 88, 88, True)), False, False, 0)
+        ul = Gtk.Label(label=f"{USER} • Masukkan Password"); ul.get_style_context().add_class("h1"); cc.pack_start(ul, False, False, 0)
+        pr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.ent = Gtk.Entry(); self.ent.set_visibility(False); self.ent.set_placeholder_text("Password...")
+        self.ent.get_style_context().add_class("pw"); self.ent.connect("activate", lambda w: self.do_unlock())
+        go = Gtk.Button(label="→"); go.get_style_context().add_class("go"); go.connect("clicked", lambda w: self.do_unlock())
+        pr.pack_start(self.ent, True, True, 0); pr.pack_start(go, False, False, 0); cc.pack_start(pr, False, False, 0)
+        self.err = Gtk.Label(label=""); self.err.get_style_context().add_class("err"); cc.pack_start(self.err, False, False, 0)
+        db.pack_start(cc, False, False, 4)
+        rc = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); rc.set_size_request(210, -1)
+        nt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); nt.get_style_context().add_class("tile")
+        n1 = Gtk.Label(label="Status Sistem", xalign=0); n1.get_style_context().add_class("h1")
+        n2 = Gtk.Label(label="• Kelompok 5 — PA2 UAS\n• Unggul • Deswita • Ahmad", xalign=0); n2.get_style_context().add_class("mut")
+        nt.pack_start(n1, False, False, 0); nt.pack_start(n2, False, False, 0); rc.pack_start(nt, True, True, 0)
+        mt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); mt.get_style_context().add_class("tile")
+        m1 = Gtk.Label(label="XFCE 4.18 • LightDM", xalign=0); m1.get_style_context().add_class("h1")
+        m2 = Gtk.Label(label="Esc: Kembali ke Layar Jam", xalign=0); m2.get_style_context().add_class("mut")
+        mt.pack_start(m1, False, False, 0); mt.pack_start(m2, False, False, 0); rc.pack_start(mt, False, False, 0)
+        db.pack_start(rc, False, False, 0); self.stk.add_named(db, "dash")
+        self.p_cpu = self.r_cpu(); self.connect("key-press-event", self.on_key)
+        self.tick(); GLib.timeout_add_seconds(1, self.tick); self.show_all()
+    def vbar(self, p, nm):
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); b.get_style_context().add_class("tile")
+        pb = Gtk.ProgressBar(orientation=Gtk.Orientation.VERTICAL, inverted=True); pb.get_style_context().add_class("vbar")
+        vl = Gtk.Label(label="0%"); vl.get_style_context().add_class("h1")
+        nl = Gtk.Label(label=nm); nl.get_style_context().add_class("mut")
+        b.pack_start(pb, True, True, 0); b.pack_start(vl, False, False, 0); b.pack_start(nl, False, False, 0)
+        p.pack_start(b, True, True, 0); return pb, vl
+
+    def r_cpu(self):
+        p = [int(x) for x in open("/proc/stat").readline().split()[1:8]]
+        return sum(p), p[3] + p[4]
+
+    def to_dash(self):
+        self.stk.set_visible_child_name("dash"); self.ent.grab_focus()
+
+    def on_key(self, w, e):
+        if self.stk.get_visible_child_name() == "idle": self.to_dash(); return True
+        if Gdk.keyval_name(e.keyval) == "Escape":
+            self.stk.set_visible_child_name("idle"); self.ent.set_text(""); self.err.set_text("")
+        elif not self.ent.is_focus(): self.ent.grab_focus()
+
+    def do_unlock(self):
+        if check_pw(self.ent.get_text()): Gtk.main_quit()
+        else: self.err.set_text("Password salah"); self.ent.set_text("")
+
+    def tick(self):
+        self.lbl_c.set_text(time.strftime("%H:%M")); self.lbl_d.set_text(time.strftime("%A, %d %B").upper())
+        tot, idle = self.r_cpu(); dt, di = tot - self.p_cpu[0], idle - self.p_cpu[1]
+        cp = (1.0 - di / dt) if dt > 0 else 0.0; self.p_cpu = (tot, idle)
+        self.cpu_b.set_fraction(max(0.0, min(1.0, cp))); self.cpu_l.set_text(f"{cp*100:.0f}%")
+        m = dict((l.split(":",1)[0].strip(), int(l.split(":",1)[1].split()[0])) for l in open("/proc/meminfo") if ":" in l)
+        ru = (m["MemTotal"] - m["MemAvailable"]) / 1048576; rt = m["MemTotal"] / 1048576
+        self.ram_b.set_fraction(ru / rt if rt else 0); self.ram_l.set_text(f"{ru:.1f}G")
+        dtot, dused, _ = shutil.disk_usage("/")
+        dp = dused / dtot if dtot else 0; self.dsk_b.set_fraction(dp); self.dsk_l.set_text(f"{dp*100:.0f}%")
+        return True
+
+LokaLock(); Gtk.main()

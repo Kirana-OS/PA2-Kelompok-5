@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Loka Wallpaper
+Exec=/home/tim5/.local/bin/loka-wallpaper
+Icon=preferences-desktop-wallpaper
+Categories=Settings;
